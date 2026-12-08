@@ -1,0 +1,19 @@
+{
+  virtualRentalStations(ids: ["Network-1:VirtualStation"]) {
+    stationId
+    name
+    forecasts {
+      start
+      end
+      probability
+    }
+    filteredForecasts: forecasts(
+      from: "2023-02-15T11:00:00+01:00"
+      until: "2023-02-15T12:30:00+01:00"
+    ) {
+      start
+      end
+      probability
+    }
+  }
+}

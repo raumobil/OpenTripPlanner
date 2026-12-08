@@ -1,0 +1,39 @@
+{
+  "data": {
+    "virtualRentalStations": [
+      {
+        "stationId": "Network-1:VirtualStation",
+        "name": "Virtual station",
+        "forecasts": [
+          {
+            "start": "2023-02-15T10:00:00+01:00",
+            "end": "2023-02-15T11:00:00+01:00",
+            "probability": 54
+          },
+          {
+            "start": "2023-02-15T11:00:00+01:00",
+            "end": "2023-02-15T12:00:00+01:00",
+            "probability": 64
+          },
+          {
+            "start": "2023-02-15T12:00:00+01:00",
+            "end": "2023-02-15T13:00:00+01:00",
+            "probability": 70
+          }
+        ],
+        "filteredForecasts": [
+          {
+            "start": "2023-02-15T11:00:00+01:00",
+            "end": "2023-02-15T12:00:00+01:00",
+            "probability": 64
+          },
+          {
+            "start": "2023-02-15T12:00:00+01:00",
+            "end": "2023-02-15T13:00:00+01:00",
+            "probability": 70
+          }
+        ]
+      }
+    ]
+  }
+}

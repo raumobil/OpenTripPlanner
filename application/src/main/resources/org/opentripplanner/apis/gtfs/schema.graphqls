@@ -2994,6 +2994,17 @@ type VehicleRentalUris {
 
 "Vehicle rental station represents a location where users can rent bicycles etc. for a fee."
 type VirtualRentalStation implements Node & PlaceInterface {
+  """
+  Forecasts of the probability that at least one vehicle is available, one per time interval,
+  sorted by start time. If `from` and/or `until` are given, only the forecasts that overlap with
+  the time range [`from`, `until`) are returned.
+  """
+  forecasts(
+    "Only return forecasts that end after this time."
+    from: OffsetDateTime,
+    "Only return forecasts that start before this time."
+    until: OffsetDateTime
+  ): [VirtualRentalStationForecast!]!
   "Global object ID provided by Relay. This value can be used to refetch this object using **node** query."
   id: ID!
   "Latitude of the vehicle rental station (WGS 84)"
@@ -3002,10 +3013,18 @@ type VirtualRentalStation implements Node & PlaceInterface {
   lon: Float
   "Name of the vehicle rental station"
   name: String!
-  "probability in percent, that there is at least one vehicle."
-  probability: Int
   "ID of the station."
   stationId: String
+}
+
+"Forecast of the probability that at least one vehicle is available at a virtual rental station in a time interval."
+type VirtualRentalStationForecast {
+  "End of the time interval (exclusive)."
+  end: OffsetDateTime!
+  "Probability in percent (0-100) that at least one vehicle is available in the time interval."
+  probability: Int!
+  "Start of the time interval (inclusive)."
+  start: OffsetDateTime!
 }
 
 type debugOutput {

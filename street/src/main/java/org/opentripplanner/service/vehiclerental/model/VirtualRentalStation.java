@@ -2,7 +2,10 @@ package org.opentripplanner.service.vehiclerental.model;
 
 import static java.util.Locale.ROOT;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import org.opentripplanner.core.model.i18n.I18NString;
@@ -11,8 +14,8 @@ import org.opentripplanner.street.model.RentalFormFactor;
 
 /**
  * A virtual vehicle rental station. In contrast to {@link VehicleRentalStation} it has no real-time
- * data: availability and capacity are static. Instead, it carries a {@link #probability()} that at
- * least one vehicle is available at the station.
+ * data: availability and capacity are static. Instead, it carries a list of {@link #forecasts()}
+ * with the probability per time interval that at least one vehicle is available at the station.
  * <p>
  * The station is pickup-only: vehicles can be rented here, but not returned.
  */
@@ -23,15 +26,14 @@ public final class VirtualRentalStation implements VehicleRentalPlace {
   private final double longitude;
   private final double latitude;
   private final RentalFormFactor formFactor;
-  private final int probability;
+  private final List<Forecast> forecasts;
   private final VehicleRentalSystem system;
   private final VehicleRentalStationUris rentalUris;
 
-  private final boolean overloadingAllowed;
   private final boolean isArrivingInRentalVehicleAtDestinationAllowed;
 
   /**
-   * @param probability probability in the range [0, 1] that at least one vehicle is available.
+   * @param forecasts forecasts per time interval, sorted by {@link Forecast#from()}.
    */
   public VirtualRentalStation(
     FeedScopedId id,
@@ -39,10 +41,9 @@ public final class VirtualRentalStation implements VehicleRentalPlace {
     double longitude,
     double latitude,
     RentalFormFactor formFactor,
-    int probability,
+    List<Forecast> forecasts,
     @Nullable VehicleRentalSystem system,
     @Nullable VehicleRentalStationUris rentalUris,
-    boolean overloadingAllowed,
     boolean isArrivingInRentalVehicleAtDestinationAllowed
   ) {
     this.id = Objects.requireNonNull(id);
@@ -50,16 +51,35 @@ public final class VirtualRentalStation implements VehicleRentalPlace {
     this.longitude = longitude;
     this.latitude = latitude;
     this.formFactor = Objects.requireNonNull(formFactor);
-    this.probability = probability;
+    this.forecasts = List.copyOf(forecasts);
     this.system = system;
     this.rentalUris = rentalUris;
-    this.overloadingAllowed = overloadingAllowed;
-    this.isArrivingInRentalVehicleAtDestinationAllowed = isArrivingInRentalVehicleAtDestinationAllowed;
+    this.isArrivingInRentalVehicleAtDestinationAllowed =
+      isArrivingInRentalVehicleAtDestinationAllowed;
   }
 
-  /** Probability (0..1) that at least one vehicle is available at this station. */
-  public int probability() {
-    return probability;
+  /** Forecasts per time interval, sorted by {@link Forecast#from()}. */
+  public List<Forecast> forecasts() {
+    return forecasts;
+  }
+
+  /**
+   * Returns the forecasts that overlap with the time range [{@code from}, {@code until}). A
+   * {@code null} bound means the range is open on that side.
+   */
+  public List<Forecast> forecasts(@Nullable Instant from, @Nullable Instant until) {
+    return forecasts
+      .stream()
+      .filter(f -> f.overlaps(from, until))
+      .toList();
+  }
+
+  /** Returns the forecast valid at the given time, or empty if there is none. */
+  public Optional<Forecast> forecastAt(Instant time) {
+    return forecasts
+      .stream()
+      .filter(f -> f.covers(time))
+      .findFirst();
   }
 
   @Override
@@ -189,11 +209,11 @@ public final class VirtualRentalStation implements VehicleRentalPlace {
   public String toString() {
     return String.format(
       ROOT,
-      "Virtual vehicle rental station %s at %.6f, %.6f (probability %.2f)",
+      "Virtual vehicle rental station %s at %.6f, %.6f (%d forecasts)",
       name,
       latitude,
       longitude,
-      probability
+      forecasts.size()
     );
   }
 
@@ -208,27 +228,18 @@ public final class VirtualRentalStation implements VehicleRentalPlace {
     VirtualRentalStation that = (VirtualRentalStation) o;
     return (
       Double.compare(that.longitude, longitude) == 0 &&
-        Double.compare(that.latitude, latitude) == 0 &&
-        Double.compare(that.probability, probability) == 0 &&
-        formFactor == that.formFactor &&
-        Objects.equals(id, that.id) &&
-        Objects.equals(name, that.name) &&
-        Objects.equals(system, that.system) &&
-        Objects.equals(rentalUris, that.rentalUris)
+      Double.compare(that.latitude, latitude) == 0 &&
+      Objects.equals(forecasts, that.forecasts) &&
+      formFactor == that.formFactor &&
+      Objects.equals(id, that.id) &&
+      Objects.equals(name, that.name) &&
+      Objects.equals(system, that.system) &&
+      Objects.equals(rentalUris, that.rentalUris)
     );
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(
-      id,
-      name,
-      longitude,
-      latitude,
-      formFactor,
-      probability,
-      system,
-      rentalUris
-    );
+    return Objects.hash(id, name, longitude, latitude, formFactor, forecasts, system, rentalUris);
   }
 }

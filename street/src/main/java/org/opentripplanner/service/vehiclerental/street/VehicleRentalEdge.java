@@ -1,8 +1,10 @@
 package org.opentripplanner.service.vehiclerental.street;
 
 import java.time.Instant;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import org.opentripplanner.core.model.i18n.I18NString;
+import org.opentripplanner.service.vehiclerental.model.Forecast;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType.PropulsionType;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalPlace;
@@ -88,9 +90,9 @@ public class VehicleRentalEdge extends Edge {
             return State.empty();
           }
           if (station.isFloatingVehicle()) {
-//            if (!isVehicleAvailableDuringRentalPeriod(s0, station)) {
-//              return State.empty();
-//            }
+            //            if (!isVehicleAvailableDuringRentalPeriod(s0, station)) {
+            //              return State.empty();
+            //            }
             s1.beginFloatingVehicleRenting(formFactor, getPropulsionType(station), network, true);
             pickedUp = true;
           } else {
@@ -116,10 +118,10 @@ public class VehicleRentalEdge extends Edge {
           if (!hasCompatibleNetworks(network, s0.getVehicleRentalNetwork())) {
             return State.empty();
           }
-//          if (station instanceof VirtualRentalStation virtualRentalStation &&
-//            virtualRentalStation.probability() < 50) {
-//            return State.empty();
-//          }
+          //          if (station instanceof VirtualRentalStation virtualRentalStation &&
+          //            virtualRentalStation.probability() < 50) {
+          //            return State.empty();
+          //          }
           s1.beginVehicleRentingAtStation(
             formFactor,
             getPropulsionType(station),
@@ -136,18 +138,18 @@ public class VehicleRentalEdge extends Edge {
         case BEFORE_RENTING -> {
           if (
             (realtimeAvailability && !station.allowPickupNow()) ||
-              !isVehicleAvailableDuringRentalPeriod(s0, station) ||
-              !station.availablePickupFormFactors(realtimeAvailability).contains(formFactor)
+            !isVehicleAvailableDuringRentalPeriod(s0, station) ||
+            !station.availablePickupFormFactors(realtimeAvailability).contains(formFactor)
           ) {
             return State.empty();
           }
           if (station.isFloatingVehicle()) {
             s1.beginFloatingVehicleRenting(formFactor, getPropulsionType(station), network, false);
           } else {
-//            if (station instanceof VirtualRentalStation virtualRentalStation &&
-//              virtualRentalStation.probability() < 50) {
-//              return State.empty();
-//            }
+            //            if (station instanceof VirtualRentalStation virtualRentalStation &&
+            //              virtualRentalStation.probability() < 50) {
+            //              return State.empty();
+            //            }
             boolean mayKeep =
               request.allowArrivingInRentedVehicleAtDestination() &&
                 station.isArrivingInRentalVehicleAtDestinationAllowed();
@@ -178,17 +180,19 @@ public class VehicleRentalEdge extends Edge {
       }
     }
 
-//    double weight;
-//    if (pickedUp) {
-//      weight = request.pickupCost().toSeconds();
-//      if (station instanceof VirtualRentalStation virtualRentalStation) {
-//        double probabilityTooMissVehicle = 1 - ((double) virtualRentalStation.probability() / 100);
-//        weight += probabilityTooMissVehicle * TIME_FOR_DETOUR;
-//      }
-//    } else {
-//      weight = request.dropOffCost().toSeconds();
-//    }
-    s1.incrementWeight(pickedUp ? getPickupWeight(request, station) : request.dropOffCost().toSeconds());
+    //    double weight;
+    //    if (pickedUp) {
+    //      weight = request.pickupCost().toSeconds();
+    //      if (station instanceof VirtualRentalStation virtualRentalStation) {
+    //        double probabilityTooMissVehicle = 1 - ((double) virtualRentalStation.probability() / 100);
+    //        weight += probabilityTooMissVehicle * TIME_FOR_DETOUR;
+    //      }
+    //    } else {
+    //      weight = request.dropOffCost().toSeconds();
+    //    }
+    s1.incrementWeight(
+      pickedUp ? getPickupWeight(request, station, s0.getTime()) : request.dropOffCost().toSeconds()
+    );
     s1.incrementTimeInMilliseconds(
       pickedUp ? request.pickupTime().toMillis() : request.dropOffTime().toMillis()
     );
@@ -216,14 +220,22 @@ public class VehicleRentalEdge extends Edge {
         if (vehicleOnStations == null) {
           return true;
         }
-        return vehicleOnStations.stream().anyMatch(vehicle ->
-          vehicle.availabilities()
-            .stream()
-            .anyMatch(availability -> {
-              return (rentalPeriod.start().isAfter(availability.from()) || rentalPeriod.start().equals(availability.from())) &&
-                (availability.until() == null || (rentalPeriod.end().isBefore(availability.until()) || rentalPeriod.end().equals(availability.until())));
-            })
-        );
+        return vehicleOnStations
+          .stream()
+          .anyMatch(vehicle ->
+            vehicle
+              .availabilities()
+              .stream()
+              .anyMatch(availability -> {
+                return (
+                  (rentalPeriod.start().isAfter(availability.from()) ||
+                    rentalPeriod.start().equals(availability.from())) &&
+                  (availability.until() == null ||
+                    (rentalPeriod.end().isBefore(availability.until()) ||
+                      rentalPeriod.end().equals(availability.until())))
+                );
+              })
+          );
       }
     }
     return true;
@@ -278,14 +290,22 @@ public class VehicleRentalEdge extends Edge {
     return PropulsionType.HUMAN;
   }
 
-  private double getPickupWeight(RentalRequest request, VehicleRentalPlace station) {
+  private double getPickupWeight(RentalRequest request, VehicleRentalPlace station, Instant time) {
     double weight;
     weight = request.pickupCost().toSeconds();
     if (station instanceof VirtualRentalStation virtualRentalStation) {
-      double probabilityTooMissVehicle = 1 - ((double) virtualRentalStation.probability() / 100);
-      weight += probabilityTooMissVehicle * TIME_FOR_DETOUR;
+      Optional<Forecast> forecast = virtualRentalStation.forecastAt(time);
+      // todo - that's just a quick first solution.
+      //  Better optional handling,
+      //  also thing, which time is the right to choose,
+      //  thing also about what to do if no probability was found
+      if (forecast.isPresent()) {
+        double probabilityTooMissVehicle = 1 - ((double) forecast.get().probability() / 100);
+        weight += probabilityTooMissVehicle * TIME_FOR_DETOUR;
+      } else {
+        weight += TIME_FOR_DETOUR;
+      }
     }
     return weight;
   }
-
 }

@@ -23,6 +23,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -89,12 +90,15 @@ import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParking
 import org.opentripplanner.service.vehicleparking.internal.DefaultVehicleParkingService;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.service.vehiclerental.internal.DefaultVehicleRentalService;
+import org.opentripplanner.service.vehiclerental.model.Forecast;
 import org.opentripplanner.service.vehiclerental.model.TestFreeFloatingRentalVehicleBuilder;
 import org.opentripplanner.service.vehiclerental.model.TestVehicleRentalStationBuilder;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalStation;
 import org.opentripplanner.service.vehiclerental.model.VehicleRentalVehicle;
+import org.opentripplanner.service.vehiclerental.model.VirtualRentalStation;
 import org.opentripplanner.standalone.config.framework.json.JsonSupport;
 import org.opentripplanner.street.geometry.WgsCoordinate;
+import org.opentripplanner.street.model.RentalFormFactor;
 import org.opentripplanner.street.model.edge.ElevatorAlightEdge;
 import org.opentripplanner.street.model.edge.ElevatorBoardEdge;
 import org.opentripplanner.street.search.state.TestStateBuilder;
@@ -158,6 +162,34 @@ class GraphQLIntegrationTest {
       .withVehicleTypeElectricBicycle(5, 3)
       .withSystem("Network-1", "https://foo.bar")
       .build();
+
+  private static final Instant FORECAST_START = OffsetDateTime.parse(
+    "2023-02-15T10:00:00+01:00"
+  ).toInstant();
+
+  private static final VirtualRentalStation VIRTUAL_RENTAL_STATION = new VirtualRentalStation(
+    new FeedScopedId("Network-1", "VirtualStation"),
+    I18NString.of("Virtual station"),
+    19.0,
+    47.0,
+    RentalFormFactor.BICYCLE,
+    List.of(
+      new Forecast(FORECAST_START, FORECAST_START.plus(Duration.ofHours(1)), 54),
+      new Forecast(
+        FORECAST_START.plus(Duration.ofHours(1)),
+        FORECAST_START.plus(Duration.ofHours(2)),
+        64
+      ),
+      new Forecast(
+        FORECAST_START.plus(Duration.ofHours(2)),
+        FORECAST_START.plus(Duration.ofHours(3)),
+        70
+      )
+    ),
+    null,
+    null,
+    false
+  );
 
   private static final VehicleRentalVehicle RENTAL_VEHICLE_1 =
     new TestFreeFloatingRentalVehicleBuilder().withSystem("Network-1", "https://foo.bar").build();
@@ -506,6 +538,7 @@ class GraphQLIntegrationTest {
     defaultVehicleRentalService.addVehicleRentalStation(VEHICLE_RENTAL_STATION);
     defaultVehicleRentalService.addVehicleRentalStation(RENTAL_VEHICLE_1);
     defaultVehicleRentalService.addVehicleRentalStation(RENTAL_VEHICLE_2);
+    defaultVehicleRentalService.addVehicleRentalStation(VIRTUAL_RENTAL_STATION);
 
     var routeRequest = RouteRequest.defaultValue();
     context = new GraphQLRequestContext(

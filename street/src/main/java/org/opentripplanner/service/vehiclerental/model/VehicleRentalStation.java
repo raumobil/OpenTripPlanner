@@ -176,7 +176,9 @@ public final class VehicleRentalStation implements VehicleRentalPlace {
   }
 
   @Nullable
-  public List<RentalVehicleOnStation> vehiclesOnStation() {return vehiclesOnStation;}
+  public List<RentalVehicleOnStation> vehiclesOnStation() {
+    return vehiclesOnStation;
+  }
 
   public boolean isRenting() {
     return isRenting;

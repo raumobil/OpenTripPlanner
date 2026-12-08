@@ -107,14 +107,14 @@ public class GbfsFeedMapper
               virtualByStationsById,
               system,
               vehicleTypes,
-              params.allowKeepingRentedVehicleAtDestination(),
-              params.overloadingAllowed()
+              params.allowKeepingRentedVehicleAtDestination()
             );
           Stream<VirtualRentalStation> virtualStationStream = stationInformation
             .getData()
             .getStations()
             .stream()
-            .map(virtualRentalStationMapper::mapStationInformation);
+            .map(virtualRentalStationMapper::mapStationInformation)
+            .filter(Objects::nonNull);
           stations.addAll(virtualStationStream.toList());
         }
 
@@ -198,8 +198,7 @@ public class GbfsFeedMapper
     Map<String, List<GBFSVirtualStation>> virtualByStationsById,
     VehicleRentalSystem system,
     Map<String, RentalVehicleType> vehicleTypes,
-    boolean allowKeepingRentedVehicleAtDestination,
-    boolean overloadingAllowed
+    boolean allowKeepingRentedVehicleAtDestination
   ) {
     //todo formfactor should by dynamic by gbfs data
     return new GbfsVirtualRentalStationMapper(
@@ -207,8 +206,7 @@ public class GbfsFeedMapper
       RentalFormFactor.BICYCLE,
       virtualByStationsById,
       vehicleTypes,
-      allowKeepingRentedVehicleAtDestination,
-      overloadingAllowed
+      allowKeepingRentedVehicleAtDestination
     );
   }
 

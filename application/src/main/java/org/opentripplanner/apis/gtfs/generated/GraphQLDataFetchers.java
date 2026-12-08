@@ -61,6 +61,7 @@ import org.opentripplanner.service.streetdetails.model.Level;
 import org.opentripplanner.service.vehicleparking.model.VehicleParking;
 import org.opentripplanner.service.vehicleparking.model.VehicleParkingSpaces;
 import org.opentripplanner.service.vehicleparking.model.VehicleParkingState;
+import org.opentripplanner.service.vehiclerental.model.Forecast;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleEntityCounts;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleFuel;
 import org.opentripplanner.service.vehiclerental.model.RentalVehicleType;
@@ -1146,12 +1147,19 @@ public class GraphQLDataFetchers {
 
   /** Vehicle rental station represents a location where users can rent bicycles etc. for a fee. */
   public interface GraphQLVirtualRentalStation {
+    public DataFetcher<Iterable<Forecast>> forecasts();
     public DataFetcher<graphql.relay.Relay.ResolvedGlobalId> id();
     public DataFetcher<Double> lat();
     public DataFetcher<Double> lon();
     public DataFetcher<String> name();
-    public DataFetcher<Integer> probability();
     public DataFetcher<String> stationId();
+  }
+
+  /** Forecast of the probability that at least one vehicle is available at a virtual rental station in a time interval. */
+  public interface GraphQLVirtualRentalStationForecast {
+    public DataFetcher<java.time.OffsetDateTime> end();
+    public DataFetcher<Integer> probability();
+    public DataFetcher<java.time.OffsetDateTime> start();
   }
 
   public interface GraphQLDebugOutput {

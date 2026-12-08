@@ -5858,6 +5858,35 @@ public class GraphQLTypes {
     VISIT,
   }
 
+  public static class GraphQLVirtualRentalStationForecastsArgs {
+
+    private java.time.OffsetDateTime from;
+    private java.time.OffsetDateTime until;
+
+    public GraphQLVirtualRentalStationForecastsArgs(Map<String, Object> args) {
+      if (args != null) {
+        this.from = (java.time.OffsetDateTime) args.get("from");
+        this.until = (java.time.OffsetDateTime) args.get("until");
+      }
+    }
+
+    public java.time.OffsetDateTime getGraphQLFrom() {
+      return this.from;
+    }
+
+    public java.time.OffsetDateTime getGraphQLUntil() {
+      return this.until;
+    }
+
+    public void setGraphQLFrom(java.time.OffsetDateTime from) {
+      this.from = from;
+    }
+
+    public void setGraphQLUntil(java.time.OffsetDateTime until) {
+      this.until = until;
+    }
+  }
+
   public static class GraphQLWalkPreferencesInput {
 
     private org.opentripplanner.core.model.basic.Cost boardCost;
